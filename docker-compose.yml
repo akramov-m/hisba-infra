@@ -177,10 +177,27 @@ services:
       HISBA_LLM__PROVIDER: ${AI_LLM_PROVIDER:-gemini}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # Fake-discount warnings: warning-promotion topic -> PDF report -> e-mail
+      HISBA_KAFKA__ENABLED: ${AI_KAFKA_ENABLED:-true}
+      HISBA_KAFKA__BOOTSTRAP_SERVERS: kafka:29092
+      HISBA_KAFKA__WARNING_TOPIC: ${KAFKA_TOPIC_WARNING_PROMOTION:-warning-promotion}
+      HISBA_MAIL__RECIPIENTS: ${AI_MAIL_RECIPIENTS:-[]}
+      HISBA_MAIL__SENDER: ${AI_MAIL_SENDER:-Hisba <noreply@hisba.uz>}
+      HISBA_MAIL__SMTP_HOST: ${AI_SMTP_HOST:-}
+      HISBA_MAIL__SMTP_PORT: ${AI_SMTP_PORT:-587}
+      HISBA_MAIL__SMTP_USERNAME: ${AI_SMTP_USERNAME:-}
+      HISBA_MAIL__SMTP_PASSWORD: ${AI_SMTP_PASSWORD:-}
+      # Reports are kept here while SMTP is not configured.
+      HISBA_MAIL__OUTBOX_DIR: /app/outbox
+    volumes:
+      - ai-outbox:/app/outbox
     ports:
       - "${AI_PORT:-8082}:8082"
     depends_on:
-      - hisba-main
+      hisba-main:
+        condition: service_started
+      kafka:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8082/health')"]
       interval: 15s
@@ -206,6 +223,7 @@ services:
       - hisba-main
 
 volumes:
+  ai-outbox:
   hisbamain-db-data:
   hisbacrawler-db-data:
   kafka-data:
