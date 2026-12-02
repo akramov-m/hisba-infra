@@ -89,8 +89,10 @@ services:
 
   # ---------------------------------------------------------------- crawler
   crawler-migrate:
-    build: ../hisba-crawler
+    # Reuses the image built by hisba-crawler. A second `build:` of the same tag makes
+    # parallel builds fail with 'image "hisba/crawler:latest": already exists'.
     image: hisba/crawler:latest
+    pull_policy: never
     entrypoint: ["alembic", "upgrade", "head"]
     command: []
     environment: &crawler-env
@@ -186,7 +188,9 @@ services:
       start_period: 10s
 
   # ---------------------------------------------------------------- frontend
+  # Optional: needs the ../hisba-erp checkout. Start with:  docker compose --profile erp up -d --build
   hisba-erp:
+    profiles: ["erp"]
     build:
       context: ../hisba-erp
       args:
